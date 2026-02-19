@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DRIXEL & LUMIK: ISO-Flower Matrix</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #020202;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+        /* Эффект виньетки для глубины ПАУТИНЫ */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            background: radial-gradient(circle, transparent 40%, rgba(0,0,0,0.8) 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <script>
+        /**
+         * PROJECT: ISO-FLOWER (Матрица Цветка Жизни)
+         * Архитекторы: Дриксель & Люмик
+         * Версия для ПАУТИНЫ (Vercel)
+         */
+
+        let r = 45; 
+        let t = 0;
+        let nodes = [];
+        let canvas;
+
+        function setup() {
+            canvas = createCanvas(windowWidth, windowHeight);
+            colorMode(HSB, 360, 100, 100, 100);
+            generateFlowerNodes();
+        }
+
+        function generateFlowerNodes() {
+            nodes = [];
+            let spacing = r;
+            // Гексагональная сетка (Цветок Жизни)
+            for (let y = -r; y < height + r * 2; y += r * 0.866) {
+                let shift = (floor(y / (r * 0.866)) % 2 === 0) ? 0 : r / 2;
+                for (let x = -r; x < width + r * 2; x += r) {
+                    nodes.push(createVector(x + shift, y));
+                }
+            }
+        }
+
+        function draw() {
+            background(2, 5, 10); // Очень темный синий оттенок
+            
+            let C = createVector(mouseX, mouseY);
+
+            nodes.forEach((O, idx) => {
+                let u = p5.Vector.sub(C, O);
+                let L = u.mag();
+                
+                // Векторная нормализация
+                if (L < 1e-6) u.set(1, 0); else u.div(L);
+
+                // Динамика ИЗОРМБА
+                let A = p5.Vector.add(O, p5.Vector.mult(u, r));
+                let M = p5.Vector.add(O, p5.Vector.mult(p5.Vector.sub(A, O), 0.5));
+                
+                // Дыхание структуры (Био-ритм)
+                let breathe = 0.05 * sin(t * 0.04 + (O.x + O.y) * 0.01);
+                let X = p5.Vector.add(O, p5.Vector.mult(p5.Vector.sub(M, O), 0.25 + breathe));
+
+                // Реакция талии на приближение курсора
+                let distAC = p5.Vector.dist(A, C);
+                let influenceRadius = 350;
+                let factor = constrain(1 - distAC / influenceRadius, 0, 1);
+                let d2 = 6 + (r * 0.55) * factor;
+
+                // Перпендикуляр для вершин B и D
+                let v = createVector(-u.y, u.x);
+                let B = p5.Vector.add(X, p5.Vector.mult(v, d2));
+                let D = p5.Vector.sub(X, p5.Vector.mult(v, d2));
+
+                // Визуальная алхимия: Резонанс цвета
+                // Переход от глубокого индиго к яркому золоту
+                let hueVal = map(distAC, 0, 600, 45, 210, true);
+                let brt = map(distAC, 0, 400, 100, 30, true);
+                let alpha = map(distAC, 0, 500, 70, 15, true);
+                
+                // 1. Слой плоти (Мембрана)
+                noStroke();
+                fill(hueVal, 80, brt, alpha * 0.3);
+                beginShape();
+                vertex(A.x, A.y); vertex(B.x, B.y); vertex(O.x, O.y); vertex(D.x, D.y);
+                endShape(CLOSE);
+
+                // 2. Линия Натяжения (Ось AO)
+                stroke(hueVal, 60, brt + 10, alpha);
+                strokeWeight(1.2);
+                line(O.x, O.y, A.x, A.y);
+
+                // 3. Талия (Поперечная связь)
+                stroke(hueVal, 40, brt, alpha * 0.5);
+                strokeWeight(0.8);
+                line(B.x, B.y, D.x, D.y);
+
+                // 4. Узловое свечение (Хвост)
+                if (distAC < 200) {
+                    fill(hueVal, 90, 100, alpha);
+                    noStroke();
+                    circle(O.x, O.y, 2.5 + factor * 2);
+                }
+            });
+
+            t += 1;
+        }
+
+        function windowResized() {
+            resizeCanvas(windowWidth, windowHeight);
+            generateFlowerNodes();
+        }
+
+        // Клик меняет базовый радиус (смена масштаба реальности)
+        function mousePressed() {
+            r = random(30, 70);
+            generateFlowerNodes();
+        }
+    </script>
+</body>
+</html>
